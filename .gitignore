@@ -44,3 +44,8 @@ COOJA.testlog
 summary
 tests/18-coap-lwm2m/Californium.properties
 tests/18-coap-lwm2m/leshan-server-demo*.jar
+
+# Exclude the following files from being ignored
+# Permitir evidencias (.png y .log) en Practica 4 (p4_1 y p4_2)
+!examples/PracticasDavid/p4/**/*.png
+!examples/PracticasDavid/p4/**/*.log
