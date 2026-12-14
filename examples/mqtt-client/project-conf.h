@@ -41,8 +41,22 @@
 /*
  * The IPv6 address of the MQTT broker to connect to.
  * Ignored if MQTT_CLIENT_CONF_WITH_IBM_WATSON is 1
+ *
+ * The broker runs on the host. The real network (nRF52840 dongles) reaches
+ * it through tun0 (fd00::1) and the Cooja network through tun1 (fd01::1).
  */
+#ifdef CONTIKI_TARGET_COOJA
+#define MQTT_CLIENT_CONF_BROKER_IP_ADDR "fd01::1"
+#else
 #define MQTT_CLIENT_CONF_BROKER_IP_ADDR "fd00::1"
+#endif
+
+/*
+ * Cooja only: number of motes running mqtt-client (N). The border router
+ * is mote N+1. Used by the synthetic temperature sensor to compute the
+ * phase shift of each mote.
+ */
+#define SYNTH_TEMP_CONF_NUM_NODES 5
 
 /*
  * The Organisation ID.
@@ -53,7 +67,12 @@
  * through MQTT_CLIENT_CONF_AUTH_TOKEN.
  */
 #ifndef MQTT_CLIENT_CONF_ORG_ID
-#define MQTT_CLIENT_CONF_ORG_ID "quickstart"
+/*
+ * Any value other than "quickstart" makes the node subscribe to
+ * iot-2/cmd/+/fmt/json, so that it can receive the "leds" command sent by
+ * the Grafana alert.
+ */
+#define MQTT_CLIENT_CONF_ORG_ID "wsn"
 #endif
 
 /*
