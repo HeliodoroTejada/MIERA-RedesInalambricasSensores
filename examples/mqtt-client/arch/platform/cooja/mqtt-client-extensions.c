@@ -1,15 +1,5 @@
 /*
  * Cooja platform extension for the MQTT client example.
- *
- * Synthetic temperature sensor. A protothread computes a new temperature
- * every second and the MQTT client publishes the latest value. Two fields
- * are added to the published JSON:
- *   "Node":3,"Sim Temp (deg C)":27.43
- *
- * A different field name from the real network ("On-Chip Temp (deg C)")
- * keeps the simulated values apart from the real node and its alarm.
- *
- * Only synthetic_temperature_sensor() has to be completed.
  */
 #include "contiki.h"
 #include "sys/node-id.h"
@@ -19,8 +9,11 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <math.h>
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 /*---------------------------------------------------------------------------*/
-/* Number of motes running mqtt-client (N). Set it in project-conf.h */
 #ifdef SYNTH_TEMP_CONF_NUM_NODES
 #define SYNTH_TEMP_NUM_NODES SYNTH_TEMP_CONF_NUM_NODES
 #else
@@ -33,45 +26,34 @@
 #define SYNTH_TEMP_PERIOD      900   /* T   = 15 min, in seconds           */
 #define SYNTH_TEMP_NOISE        50   /* noise in [-0.50, +0.50] deg C      */
 
-/* Time between two consecutive samples */
 #define SYNTH_TEMP_SAMPLE_INTERVAL CLOCK_SECOND
 /*---------------------------------------------------------------------------*/
-/* Latest sample, in hundredths of a degree Celsius */
 static int32_t current_temp = SYNTH_TEMP_MEAN;
 static char temp_buf[64];
 /*---------------------------------------------------------------------------*/
 PROCESS(synthetic_temperature_process, "Synthetic temperature sensor");
 /*---------------------------------------------------------------------------*/
-/**
- * \brief   Synthetic temperature of mote k at time t
- * \param t Seconds elapsed since the mote booted
- * \param k Mote identifier in Cooja (node_id), from 1 to N
- * \param n Number of motes running mqtt-client (N)
- * \return  Temperature in hundredths of a degree Celsius (2743 = 27.43 C)
- *
- * The temperature must follow:
- *
- *   T_k(t) = T_m + A * sin(2 * pi * t / T + dPhi_k) + r_k(t)
- *
- *   dPhi_k = 2 * pi * (k - 1) / N
- *   r_k(t) = uniform noise in [-SYNTH_TEMP_NOISE, +SYNTH_TEMP_NOISE]
- *
- * using SYNTH_TEMP_MEAN, SYNTH_TEMP_AMPLITUDE and SYNTH_TEMP_PERIOD.
- *
- * Hints:
- * - random_rand() returns a value in [0, RANDOM_RAND_MAX].
- * - The sine may be computed with sin() from <math.h> (the Makefile links
- *   the math library for Cooja) or with a precomputed lookup table.
- */
 static int32_t
 synthetic_temperature_sensor(unsigned long t, uint16_t k, uint16_t n)
 {
-  /* TODO: replace this placeholder with the synthetic temperature profile */
-  (void)t;
-  (void)k;
-  (void)n;
+  double angle;
+  double dphi;
+  double noise;
+  double temp;
 
-  return SYNTH_TEMP_MEAN;
+  if(n == 0) {
+    n = 1;
+  }
+
+  dphi = (2.0 * M_PI * (double)(k - 1)) / (double)n;
+  angle = (2.0 * M_PI * (double)(t % SYNTH_TEMP_PERIOD)) / (double)SYNTH_TEMP_PERIOD + dphi;
+
+  /* Ruido uniforme en [-SYNTH_TEMP_NOISE, +SYNTH_TEMP_NOISE] (centesimas de grado) */
+  noise = ((double)random_rand() / (double)RANDOM_RAND_MAX) * (2.0 * SYNTH_TEMP_NOISE) - SYNTH_TEMP_NOISE;
+
+  temp = (double)SYNTH_TEMP_MEAN + (double)SYNTH_TEMP_AMPLITUDE * sin(angle) + noise;
+
+  return (int32_t)lround(temp);
 }
 /*---------------------------------------------------------------------------*/
 PROCESS_THREAD(synthetic_temperature_process, ev, data)

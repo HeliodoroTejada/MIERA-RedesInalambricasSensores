@@ -225,6 +225,11 @@ static char sub_topic[BUFFER_SIZE];
  * We will need to increase if we start publishing more data.
  */
 #define APP_BUFFER_SIZE 512
+/* Variables para medicion de latencia RTT (QoS 1 -> PUBACK) */
+static clock_time_t pub_start_time = 0;
+static uint32_t last_rtt_ms = 0;
+static uint8_t pub_in_flight = 0;
+
 static struct mqtt_connection conn;
 static char app_buffer[APP_BUFFER_SIZE];
 /*---------------------------------------------------------------------------*/
@@ -405,6 +410,13 @@ mqtt_event(struct mqtt_connection *m, mqtt_event_t event, void *data)
   }
   case MQTT_EVENT_PUBACK: {
     LOG_DBG("Publishing complete.\n");
+    if(pub_in_flight) {
+      clock_time_t now = clock_time();
+      last_rtt_ms = (uint32_t)(((uint64_t)(now - pub_start_time) * 1000) / CLOCK_SECOND);
+      pub_in_flight = 0;
+      LOG_DBG("RTT (ms): %lu (CLOCK_SECOND=%lu)\n",
+              (unsigned long)last_rtt_ms, (unsigned long)CLOCK_SECOND);
+    }
     break;
   }
 #if MQTT_5_AUTH_EN
@@ -600,8 +612,8 @@ publish(void)
   ipaddr_sprintf(def_rt_str, sizeof(def_rt_str), uip_ds6_defrt_choose());
 
   len = snprintf(buf_ptr, remaining,
-                 ",\"Def Route\":\"%s\",\"RSSI (dBm)\":%d",
-                 def_rt_str, def_rt_rssi);
+                 ",\"Def Route\":\"%s\",\"RSSI (dBm)\":%d,\"RTT (ms)\":%lu",
+                 def_rt_str, def_rt_rssi, (unsigned long)last_rtt_ms);
 
   if(len < 0 || len >= remaining) {
     LOG_ERR("Buffer too short. Have %d, need %d + \\0\n", remaining,
@@ -654,8 +666,10 @@ publish(void)
                  publish_props);
   }
 #else
+  pub_start_time = clock_time();
+  pub_in_flight = 1;
   mqtt_publish(&conn, NULL, pub_topic, (uint8_t *)app_buffer,
-               strlen(app_buffer), MQTT_QOS_LEVEL_0, MQTT_RETAIN_OFF);
+               strlen(app_buffer), MQTT_QOS_LEVEL_1, MQTT_RETAIN_OFF);
 #endif
 
   LOG_DBG("Publish!\n");

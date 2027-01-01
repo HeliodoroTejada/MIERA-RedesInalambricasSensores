@@ -91,6 +91,9 @@
  */
 #define MQTT_CLIENT_CONF_AUTH_TOKEN "AUTHTOKEN"
 /*---------------------------------------------------------------------------*/
+/* Nivel de log para evaluar tiempo de incorporacion en Cooja */
+#define MQTT_CLIENT_CONF_LOG_LEVEL LOG_LEVEL_DBG
+
 #endif /* PROJECT_CONF_H_ */
 /*---------------------------------------------------------------------------*/
 /** @} */
