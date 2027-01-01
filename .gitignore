@@ -49,3 +49,7 @@ tests/18-coap-lwm2m/leshan-server-demo*.jar
 # Permitir evidencias (.png y .log) en Practica 4 (p4_1 y p4_2)
 !examples/PracticasDavid/p4/**/*.png
 !examples/PracticasDavid/p4/**/*.log
+
+# Permitir evidencias (.png y .log)
+!simulaciones/**/*.log
+!simulaciones/**/*.png
